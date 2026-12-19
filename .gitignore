@@ -1,0 +1,8 @@
+build/
+dist/
+_internal/
+CFPortTool.exe
+__pycache__/
+*.pyc
+research/*.png
+*.tmp
