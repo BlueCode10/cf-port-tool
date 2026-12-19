@@ -49,3 +49,6 @@ Result: chunk0 byte-identical to the BLUE CODE ports; header equal except compre
 - Two in-game screenshots of a Caitlin Clark port fit it: the light is equal in R, G and B once it is applied.
 - 45 2K14 heads checked: always 1. Approved in game on png7706 (Caitlin): face 0.60 grey; arms 0.54 / 0.56 / 0.65, i.e.
   0.56 luminance with the hue half way from the arm texture's skin to the face's. Only that player is checked in game.
+
+## face_color alpha is a mask, not opacity (fixed in 1.1.1: engine.resize)
+Pillow's RGBA resize weights colors by alpha, so 1.0.0 and 1.1.0 turned hair, brow and beard areas black with colored specks.
