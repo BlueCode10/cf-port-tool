@@ -7,6 +7,15 @@ Port an NBA 2K14 PC cyberface (`png####.iff`) to NBA 2K20 Mobile.
 - **Correct skin color** for the face and arms (since 1.1.0). The textures themselves are not recolored.
 - Opens **locked** (NBA2KHUB IFF Locker) and **RED MC** files. Your 2K14 file is **never changed**.
 
+## Download
+
+1. Go to [**Releases**](https://github.com/BlueCode10/cf-port-tool/releases/latest) and download `CFPortTool-1.1.0.zip`.
+2. Unzip it anywhere. Keep `CFPortTool.exe` next to the `_internal` folder.
+3. Run `CFPortTool.exe`. Python is not needed.
+
+> Windows may show "Windows protected your PC" the first time, because the exe isn't signed. Click **More info**, then
+> **Run anyway**.
+
 ## How to use
 
 1. Run `CFPortTool.exe`, then click **Open...** or drop a `png####.iff` on the window.

@@ -26,7 +26,8 @@ import k14head, layout, lockfmt     # noqa: E402  (2K14 readers from the Cyberfa
 from iff64 import Iff64             # noqa: E402
 import mlayout, mmesh               # noqa: E402
 
-BASE = os.path.join(os.path.dirname(HERE), 'base', 'base_SD.iff')
+# in the built exe the data files sit in _internal (sys._MEIPASS), where this module also reports itself
+BASE = os.path.join(getattr(sys, '_MEIPASS', os.path.dirname(HERE)), 'base', 'base_SD.iff')
 K14_MAGIC = bytes.fromhex('94EF3BFF')
 # texture sizes of the two BLUE CODE variants
 SIZES = {'SD': dict(face_color=256, chest_color=512, face_normal=256, face_occlusion=128, hair_color=128),
