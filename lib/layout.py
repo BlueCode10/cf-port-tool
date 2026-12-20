@@ -48,6 +48,20 @@ def level_size(fmt, d):
     return max(1, d // 4) ** 2 * (8 if fmt == 'DXT1' else 16)
 
 
+def tail_pads(f, texs):
+    """Padding bytes after each texture's small levels. Stock files have none; some saves (png4140) round every tail up
+    to 16 bytes, and the header's VRAM block table then holds the rounded sizes. Anything else counts as no padding."""
+    import meshio
+    none = [0] * len(texs)
+    try:
+        codes = [struct.unpack_from('<I', f.d, e)[0] for e in meshio.vram_blocks(f)['entries'][1:]]
+        ent = [(c >> 12) * 4 for c in codes if c & 0xFFF == 0x9F]
+    except Exception:
+        return none
+    pads = [e - _chain(t['fmt'], t['w'])[1] for e, t in zip(ent, texs)]
+    return pads if len(ent) == len(texs) and all(0 <= p < 16 for p in pads) else none
+
+
 def positions(f):
     """{(texture name, level dimension): chunk1 offset}; raises if the model doesn't fit this file."""
     texs = textures(f)
@@ -66,10 +80,11 @@ def positions(f):
                 pos[(t['name'], d)] = off; off += level_size(t['fmt'], d); d //= 2
         return pos
     off = texs[0]['o1']
-    for t in texs:
+    for t, pad in zip(texs, tail_pads(f, texs)):
         d = min(t['w'], TAIL_MAX)
         while d >= 1:
             pos[(t['name'], d)] = off; off += level_size(t['fmt'], d); d //= 2
+        off += pad
     nlev = max(int(np.log2(t['w'])) for t in texs) + 1
     for L in range(nlev - 1, -1, -1):
         for t in texs:

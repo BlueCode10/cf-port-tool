@@ -124,7 +124,7 @@ def port_mesh(k, m, log):
         raise ValueError('the 2K14 head has %d vertices; 2K20 Mobile index buffers hold at most 65535' % V)
     pr = k['prims']
     mats = [p[4] for p in pr]
-    if len(pr) < 12 or mats[:12] != K14_MATS or any(mt != 6 for mt in mats[12:]) or len(pr) > 13:
+    if len(pr) < 12 or mats[:12] != K14_MATS or any(mt != 6 for mt in mats[12:]) or len(pr) > NPRIM:
         raise ValueError('unexpected 2K14 head parts (materials %s)' % mats)
     c0, c1 = m.chunks
     strip = np.asarray(k['strip'], np.uint16)
@@ -147,11 +147,11 @@ def port_mesh(k, m, log):
         if i < len(pr):                          # strip (5) or list (4: RED MC saves), as in the 2K14 file
             s, n, mv, nv, _, typ, n2 = pr[i]
             struct.pack_into('<IIII', c0, o, typ, s, n, n2); struct.pack_into('<II', c0, o + 0x14, mv, nv)
-        else:                                    # unused (second mobile hair): 16 degenerate indices, draws nothing
+        else:                                    # unused hair slot: 16 degenerate indices, draws nothing
             struct.pack_into('<IIII', c0, o, 5, len(strip), DUMMY, DUMMY - 2)
     lists = sum(1 for p in pr if p[5] == k14head.LIST)
     log('Mesh: %d vertices, %d indices, %d parts (%s hair%s)'
-        % (V, len(strip), len(pr), 'with' if len(pr) == 13 else 'no',
+        % (V, len(strip), len(pr), ('no', 'with', 'two-part')[len(pr) - 12],
            ', %d as triangle list' % lists if lists else ''))
     return bytes(mesh)
 

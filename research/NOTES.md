@@ -52,3 +52,6 @@ Result: chunk0 byte-identical to the BLUE CODE ports; header equal except compre
 
 ## face_color alpha is a mask, not opacity (fixed in 1.1.1: engine.resize)
 Pillow's RGBA resize weights colors by alpha, so 1.0.0 and 1.1.0 turned hair, brow and beard areas black with colored specks.
+
+## Two hair parts and padded tails (1.1.2, png4140)
+primitive record 13 of the base is a second hair part; 2K14 heads with 14 parts fill it. Some 2K14 saves round each texture tail up to 16 bytes; the VRAM block table holds the rounded sizes (layout.tail_pads).
