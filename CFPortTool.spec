@@ -12,7 +12,7 @@ a = Analysis([os.path.join(here, 'app.py')], pathex=[os.path.join(here, 'port'),
              binaries=collect_dynamic_libs('etcpak'),
              hiddenimports=['numpy', 'PIL.Image', 'PIL.PngImagePlugin', 'PIL.DdsImagePlugin', 'texture2ddecoder',
                             'engine', 'iff64', 'mlayout', 'mmesh', 'k14head', 'layout', 'meshio', 'iff2k', 'dds',
-                            'lockfmt'] + collect_submodules('etcpak') + collect_submodules('archspec'),
+                            'lockfmt', 'update'] + collect_submodules('etcpak') + collect_submodules('archspec'),
              excludes=['tkinter', 'matplotlib', 'pytest', 'IPython', 'pandas', 'scipy'], noarchive=False)
 pyz = PYZ(a.pure)
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name='CFPortTool',

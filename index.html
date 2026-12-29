@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CF Port Tool</title>
 <style>
-:root { --bg: #07090d; --panel: #0d1016; --panel2: #11151d; --line: #202631; --muted: #7b8493; --text: #f4f6f8;
+:root { color-scheme: dark; --bg: #07090d; --panel: #0d1016; --panel2: #11151d; --line: #202631; --muted: #7b8493; --text: #f4f6f8;
   --accent: #2f8cff; --accent2: #19c2ff; --ok: #8fe0b5; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
 body { background: var(--bg); color: var(--text); font: 13px Inter, "Segoe UI", Arial, sans-serif; display: grid;
-  grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
+  grid-template-rows: auto auto minmax(0, 1fr); overflow: hidden; }
 button { font: inherit; color: inherit; cursor: pointer; }
 button:disabled { opacity: .45; cursor: default; }
 header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
@@ -24,39 +24,54 @@ header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; bord
 .btn:not(:disabled):hover { border-color: #3a4352; }
 .btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); border-color: transparent; color: #fff; }
 .ver { color: var(--muted); font-size: 10px; border: 1px solid var(--line); border-radius: 5px; padding: 2px 6px; }
-.busy { margin-top: 10px; color: var(--muted); font-size: 12px; display: flex; align-items: center; gap: 8px; }
-.busy i { width: 12px; height: 12px; border: 2px solid #ffffff33; border-top-color: var(--accent2); border-radius: 50%; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.card { border: 1px dashed #2c3442; border-radius: 10px; padding: 14px; background: var(--panel2); }
-.card.empty { text-align: center; padding: 26px 14px; color: var(--muted); }
-.card.empty strong { display: block; color: var(--text); font-size: 15px; margin-bottom: 4px; }
-.fname { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fpath { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 2px 0 12px; }
 .drop { position: fixed; inset: 10px; border: 2px dashed var(--accent); border-radius: 14px; background: #0b1a2fe8;
   display: grid; place-items: center; font-weight: 750; font-size: 15px; pointer-events: none; z-index: 5; }
 .toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px);
   padding: 10px 14px; border-radius: 9px; background: #1d0f13; border: 1px solid #4a242b; color: #ffb3b8; font-size: 12px; z-index: 6; }
 .toast.ok { background: #0c1a14; border-color: #1f4a35; color: var(--ok); }
-aside { background: var(--panel); display: flex; flex-direction: column; min-height: 0; overflow: auto; }
-section { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; grid-row: 3; min-height: 0; }
+.files { min-height: 0; overflow: auto; display: flex; flex-direction: column; outline-offset: -2px; }
+.side { background: var(--panel); border-left: 1px solid var(--line); padding: 16px; display: flex; flex-direction: column; gap: 18px;
+  min-height: 0; overflow: auto; }
+.side .btn { width: 100%; } .side .primary { padding: 12px; font-size: 14px; }
+.list { list-style: none; margin: 0; padding: 0; }
+.row { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 0 12px 0 18px; }
+.list li { border-bottom: 1px solid #181d26; } .list li:hover { background: #0b0e14; }
+.name { background: none; border: 0; padding: 10px 0; text-align: left; min-width: 0; }
+.name b, .name small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.name b { font-weight: 600; } .name small { color: var(--muted); font-size: 11px; margin-top: 1px; }
+.st { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.saved .st, .saved .ic { color: var(--ok); } .bad .st, .failed .st, .bad .ic, .failed .ic { color: #ff9aa2; }
+.porting .st, .porting .ic { color: var(--accent2); }
+.ic { width: 16px; height: 16px; text-align: center; font-size: 13px; line-height: 16px; color: var(--muted); }
+.reading .ic, .porting .ic { width: 13px; height: 13px; border: 2px solid #ffffff2a; border-top-color: var(--accent2); border-radius: 50%; animation: spin .8s linear infinite; }
+.mini { border: 0; background: none; color: var(--muted); padding: 6px 8px; border-radius: 6px; font-size: 12px; }
+.mini:hover:not(:disabled) { background: #1a202b; color: var(--text); }
+.acts { min-width: 118px; text-align: right; white-space: nowrap; }
+.detail { margin: 0; padding: 2px 18px 12px 50px; font: 11.5px/1.55 Consolas, "Cascadia Mono", monospace; color: #c9ced6; white-space: pre-wrap; word-break: break-word; }
+.hint { margin: 14px 18px; padding: 16px; border: 1.5px dashed #2c3442; border-radius: 10px; color: var(--muted); text-align: center; }
+.hint strong { display: none; color: var(--text); font-size: 17px; margin-bottom: 6px; }
+.none .hint { flex: 1; display: grid; place-content: center; } .none .hint strong { display: block; }
+.folder { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; margin-bottom: 8px; }
+.grow { flex: 1; } .count { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+.bar { height: 4px; border-radius: 2px; background: #1a202b; margin-bottom: 12px; overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; background: var(--accent2); transition: width .2s; }
+@media (prefers-reduced-motion: reduce) { .reading .ic, .porting .ic { animation: none; } .bar i { transition: none; } }
+@media (max-width: 700px) { main { display: block; overflow: auto; } .side { border-left: 0; border-top: 1px solid var(--line); } }
+.update { grid-row: 2; display: flex; align-items: center; gap: 12px; padding: 8px 16px; background: #0b1a2f;
+  border-bottom: 1px solid #1c3a63; font-size: 12px; }
+.update span { flex: 1; min-width: 0; } .update .btn { padding: 5px 12px; }
 h2 { margin: 0 0 10px; font-size: 10px; letter-spacing: 2px; color: var(--muted); font-weight: 750; }
-dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 12px; margin: 0; font-size: 12px; }
-dt { color: var(--muted); } dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .seg { display: grid; grid-template-columns: 1fr 1fr; background: #141922; border: 1px solid var(--line); border-radius: 9px; padding: 3px; gap: 3px; }
 .seg button { border: 0; background: transparent; border-radius: 7px; padding: 7px; font-weight: 750; }
 .seg button.on { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #fff; }
 .sizes { margin-top: 8px; color: var(--muted); font-size: 11px; line-height: 1.5; }
-.opt { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; cursor: pointer; }
+.opt { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
 .opt input { margin: 2px 0 0; accent-color: var(--accent); width: 15px; height: 15px; flex: none; }
 .opt b { display: block; font-weight: 650; }
 .opt small { color: var(--muted); font-size: 11px; line-height: 1.4; }
-.go { display: grid; gap: 8px; }
-.go .btn { padding: 11px; font-size: 14px; }
-.log { flex: 1; min-height: 120px; }
-.log ol { list-style: none; margin: 0; padding: 0; font: 11.5px/1.55 Consolas, "Cascadia Mono", monospace; color: #c9ced6; }
-.log li { padding: 1px 0; word-break: break-word; }
-.log li.bad { color: #ff9aa2; } .log li.good { color: var(--ok); }
-.log .none { color: var(--muted); font-size: 12px; }
+:focus-visible { outline: 2px solid var(--accent2); outline-offset: 2px; }
 </style>
 </head>
 <body>
@@ -64,45 +79,41 @@ dt { color: var(--muted); } dd { margin: 0; text-align: right; font-variant-nume
   <div class="mark">CF</div>
   <div class="brand"><strong>CF PORT TOOL</strong><small>NBA 2K14 PC → NBA 2K20 MOBILE</small></div>
   <span class="ver">v__VERSION__</span>
-  <button class="btn primary" id="openBtn">Open…</button>
+  <button class="btn" id="clearBtn" hidden>Clear list</button>
+  <button class="btn" id="addBtn">Add files…</button>
 </header>
-<aside>
-    <section>
-      <h2>INPUT · NBA 2K14</h2>
-      <div class="card empty" id="empty"><strong>Open a 2K14 cyberface</strong>Click Open, or drop a png####.iff on this window</div>
-      <div class="card" id="loaded" hidden>
-        <div class="fname" id="fname"></div><div class="fpath" id="fpath"></div>
-        <dl id="info"></dl>
-      </div>
-      <div class="busy" id="busy" hidden><i></i><span id="busyText"></span></div>
-    </section>
-    <section>
-      <h2>OUTPUT · NBA 2K20 MOBILE</h2>
+<div class="update" id="update" hidden><span id="updateText"></span><button class="btn" id="updateBtn"></button></div>
+<main>
+  <div class="files none" id="files">
+    <ul class="list" id="list"></ul>
+    <div class="hint"><strong>Add NBA 2K14 cyberfaces</strong><span id="hintText"></span></div>
+  </div>
+  <div class="side">
+    <div><h2>QUALITY</h2>
       <div class="seg" role="radiogroup" aria-label="Texture quality">
         <button id="qSD" role="radio" title="Standard textures (smaller file)">SD</button>
         <button id="qHD" role="radio" title="Higher-resolution textures">HD</button>
       </div>
-      <div class="sizes" id="sizes"></div>
-      <label class="opt"><input type="checkbox" id="alpha"><span><b>Mobile alpha curve</b>
-        <small>Adjust the face texture's mask the way the mobile ports do. Leave on.</small></span></label>
-    </section>
-    <section class="go">
-      <button class="btn primary" id="portBtn" disabled>Port &amp; Save…</button>
-      <button class="btn" id="revealBtn" hidden>Show in folder</button>
-    </section>
-    <section class="log">
-      <h2>LOG</h2>
-      <ol id="log"><li class="none">Nothing ported yet.</li></ol>
-    </section>
-</aside>
-<div class="drop" id="drop" hidden>Drop the 2K14 .iff to open it</div>
+      <div class="sizes" id="sizes"></div></div>
+    <div><h2>SAVE TO</h2><div class="folder" id="folder"></div><button class="btn" id="folderBtn">Choose folder…</button></div>
+    <label class="opt"><input type="checkbox" id="alpha"><span><b>Mobile alpha curve</b>
+      <small>Adjust the face texture's mask the way the mobile ports do. Leave on.</small></span></label>
+    <div class="grow"></div>
+    <div><div class="count" id="count" aria-live="polite"></div><div class="bar" id="bar" hidden><i></i></div>
+      <button class="btn primary" id="portBtn">Port all</button></div>
+  </div>
+</main>
+<div class="drop" id="drop" hidden>Drop to add 2K14 files or folders</div>
 <div class="toast" id="toast" hidden></div>
 <script>
 'use strict';
 const TOKEN = '__TOKEN__';
 const $ = (s) => document.querySelector(s);
 const H = { 'X-Token': TOKEN };
-let stamp = -1, toastTimer = 0;
+let stamp = -1, toastTimer = 0, working = false;
+const openLogs = new Set(), rows = new Map();
+const ICON = { ready: '○', waiting: '○', saved: '✓', failed: '✕', bad: '✕' };
+const TEXT = { reading: 'Reading…', ready: 'Ready', waiting: 'Waiting', porting: 'Porting…', saved: 'Saved', failed: 'Failed', bad: "Can't port" };
 const LABEL = { face_color: 'Face', chest_color: 'Chest', face_normal: 'Normal', face_occlusion: 'Occlusion', hair_color: 'Hair' };
 
 function toast(msg, ok) {
@@ -115,56 +126,98 @@ async function post(path, body) {
   if (!r.ok) toast(j.error || 'Something went wrong');
   poll(); return j;
 }
-function row(dl, k, v) { const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; dl.append(dt, dd); }
+function makeRow(id) {
+  const li = document.createElement('li');
+  li.innerHTML = '<div class="row"><span class="ic" aria-hidden="true"></span><button class="name" aria-expanded="false"><b></b><small></small></button>'
+    + '<span class="st"></span><span class="acts"><button class="mini show">Show in folder</button><button class="mini del" title="Remove from the list">✕</button></span></div><pre class="detail" hidden></pre>';
+  const q = (c) => li.querySelector(c);
+  q('.name').onclick = () => { openLogs.has(id) ? openLogs.delete(id) : openLogs.add(id); stamp = -1; poll(); };
+  q('.show').onclick = () => post('/api/reveal', JSON.stringify({ id }));
+  q('.del').onclick = () => post('/api/remove', JSON.stringify({ id }));
+  return li;
+}
+function draw(items) {
+  const list = $('#list'); const seen = new Set();
+  items.forEach((it, n) => {
+    seen.add(it.id);
+    let li = rows.get(it.id); if (!li) { li = makeRow(it.id); rows.set(it.id, li); }
+    if (list.children[n] !== li) list.insertBefore(li, list.children[n] || null);
+    const q = (c) => li.querySelector(c); li.className = it.status;
+    q('.ic').textContent = ICON[it.status] || ''; q('.st').textContent = TEXT[it.status];
+    q('b').textContent = it.name; q('b').title = it.name;
+    q('small').textContent = [it.sub, it.note].filter(Boolean).join(' · '); q('small').title = q('small').textContent;
+    q('.show').hidden = it.status !== 'saved'; q('.del').disabled = it.status === 'porting';
+    q('.del').setAttribute('aria-label', 'Remove ' + it.name + ' from the list');
+    const open = openLogs.has(it.id); q('.name').setAttribute('aria-expanded', open);
+    q('.detail').hidden = !open; q('.detail').textContent = [it.note, ...it.log].filter(Boolean).join('\n') || 'Not ported yet.';
+  });
+  for (const [id, li] of rows) if (!seen.has(id)) { li.remove(); rows.delete(id); openLogs.delete(id); }
+}
 async function poll() {
   try {
     const s = await (await fetch('/api/state', { headers: H })).json();
     if (s.error) toast(s.error);
     if (s.stamp === stamp) return;
     stamp = s.stamp;
-    $('#busy').hidden = !s.busy; $('#busyText').textContent = s.busy || '';
-    $('#empty').hidden = !!s.name; $('#loaded').hidden = !s.name;
-    $('#fname').textContent = s.name || ''; $('#fpath').textContent = s.path && !s.dropped ? s.path : 'Dropped file';
-    const dl = $('#info'); dl.innerHTML = '';
-    if (s.info) {
-      row(dl, 'Vertices', s.info.vertices.toLocaleString());
-      row(dl, 'Parts', s.info.parts + (s.info.hair ? ' (with hair)' : ' (no hair)'));
-      if (s.info.locked) row(dl, 'Lock', 'Locked (read only)');
-      for (const [k, w] of Object.entries(s.info.textures)) if (LABEL[k]) row(dl, LABEL[k], w + '×' + w);
+    const u = s.update; $('#update').hidden = !u;
+    if (u) {
+      $('#updateText').textContent = u.status === 'ready' ? 'Version ' + u.version + ' is ready. It installs when you close the app.'
+        : u.status === 'manual' ? 'Version ' + u.version + ' is out, but this folder is read only. Download it from GitHub.'
+        : 'Downloading version ' + u.version + '… ' + u.percent + '%';
+      $('#updateBtn').hidden = u.status === 'downloading'; $('#updateBtn').disabled = s.working;
+      $('#updateBtn').textContent = u.status === 'manual' ? 'Open GitHub' : 'Restart now';
+      $('#updateBtn').onclick = async () => {
+        const r = await post(u.status === 'manual' ? '/api/releases' : '/api/restart');
+        if (u.status === 'ready' && r.ok) window.close();
+      };
     }
+    const was = working; working = s.working; draw(s.items);
+    const by = (...st) => s.items.filter((i) => st.includes(i.status)).length;
+    const saved = by('saved'), todo = by('ready', 'failed'), wait = by('waiting', 'porting'), good = saved + by('failed') + by('ready') + wait;
+    $('#files').classList.toggle('none', !s.items.length); $('#clearBtn').hidden = !s.items.length || s.working;
+    $('#hintText').textContent = s.items.length ? 'Drop more files or a whole folder here' : 'Drop png####.iff files or a whole folder here, or click Add files';
+    $('#folder').textContent = s.out_dir ? s.out_dir.split(/[\\/]/).filter(Boolean).pop() : 'Not chosen yet'; $('#folder').title = s.out_dir || '';
+    $('#count').textContent = good ? saved + ' of ' + good + (good === 1 ? ' file saved' : ' files saved') : '';
+    $('#bar').hidden = !s.working; $('#bar i').style.width = (good ? saved * 100 / good : 0) + '%';
+    if (was && !s.working) { const bad = by('failed'); toast(bad ? bad + (bad === 1 ? ' file' : ' files') + ' failed. Click it to see why.' : saved && !todo ? 'All done' : 'Stopped', !bad); }
     $('#qSD').classList.toggle('on', s.quality === 'SD'); $('#qHD').classList.toggle('on', s.quality === 'HD');
     $('#qSD').setAttribute('aria-checked', s.quality === 'SD'); $('#qHD').setAttribute('aria-checked', s.quality === 'HD');
     const sz = s.sizes[s.quality];
     $('#sizes').textContent = Object.entries(sz).map(([k, w]) => LABEL[k] + ' ' + w).join(' · ');
     $('#alpha').checked = s.alpha;
-    $('#portBtn').disabled = !s.info || !!s.busy;
-    $('#revealBtn').hidden = !s.saved;
-    const ol = $('#log'); ol.innerHTML = '';
-    if (!s.log.length) { const li = document.createElement('li'); li.className = 'none'; li.textContent = 'Nothing ported yet.'; ol.append(li); }
-    for (const line of s.log) {
-      const li = document.createElement('li'); li.textContent = line;
-      if (/^Failed/.test(line)) li.className = 'bad'; else if (/^Saved/.test(line)) li.className = 'good';
-      ol.append(li);
-    }
-    if (s.saved && s.log.length && /^Saved/.test(s.log[s.log.length - 1]) && !s.busy) toast('Saved ' + s.saved, true);
+    const p = $('#portBtn'); p.disabled = !s.working && !good; p.classList.toggle('primary', !s.working);
+    p.textContent = s.working ? 'Stop after this file' : !todo && saved ? 'Port again' : todo > 1 ? 'Port all ' + todo + ' files' : 'Port' + (todo ? ' this file' : '');
+    for (const b of ['#qSD', '#qHD', '#alpha', '#folderBtn']) $(b).disabled = s.working;
   } catch (_) {}
 }
 setInterval(poll, 600); poll();
 window.addEventListener('pagehide', () => { navigator.sendBeacon('/api/bye?t=' + encodeURIComponent(TOKEN), '{}'); });
-$('#openBtn').onclick = () => post('/api/open');
+$('#addBtn').onclick = () => post('/api/add');
+$('#clearBtn').onclick = () => post('/api/remove');
+$('#folderBtn').onclick = () => post('/api/folder');
 $('#qSD').onclick = () => post('/api/options', JSON.stringify({ quality: 'SD' }));
 $('#qHD').onclick = () => post('/api/options', JSON.stringify({ quality: 'HD' }));
 $('#alpha').onchange = (e) => post('/api/options', JSON.stringify({ alpha: e.target.checked }));
-$('#portBtn').onclick = () => post('/api/port');
-$('#revealBtn').onclick = () => post('/api/reveal');
+$('#portBtn').onclick = () => post(working ? '/api/stop' : '/api/port');
 let depth = 0;
 window.addEventListener('dragenter', (e) => { e.preventDefault(); depth++; $('#drop').hidden = false; });
 window.addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; $('#drop').hidden = true; } });
 window.addEventListener('dragover', (e) => e.preventDefault());
-window.addEventListener('drop', (e) => {
+function readAll(reader) { return new Promise((ok, no) => reader.readEntries(ok, no)); }
+async function walk(entry, dir, out) {
+  if (entry.isFile) { if (/\.iff$/i.test(entry.name)) out.push([dir + entry.name, await new Promise((ok, no) => entry.file(ok, no))]); return; }
+  const reader = entry.createReader();
+  for (let part = await readAll(reader); part.length; part = await readAll(reader)) for (const e of part) await walk(e, dir + entry.name + '/', out);
+}
+window.addEventListener('drop', async (e) => {
   e.preventDefault(); depth = 0; $('#drop').hidden = true;
-  const f = [...e.dataTransfer.files].find((x) => /\.iff$/i.test(x.name)) || e.dataTransfer.files[0];
-  if (f) post('/api/drop?name=' + encodeURIComponent(f.name), f);
+  const entries = [...e.dataTransfer.items].map((x) => x.webkitGetAsEntry && x.webkitGetAsEntry()).filter(Boolean), out = [];
+  try {
+    for (const x of entries) await walk(x, '', out);
+    out.sort((a, b) => a[0].localeCompare(b[0], undefined, { numeric: true }));
+    if (!out.length) return toast('No .iff files in there');
+    for (const [name, file] of out) await post('/api/drop?name=' + encodeURIComponent(name), file);
+  } catch (_) { toast('Could not read what you dropped'); }
 });
 </script>
 </body>

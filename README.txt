@@ -5,12 +5,14 @@ Ports an NBA 2K14 PC cyberface (png####.iff) to NBA 2K20 Mobile, like the Androi
 The 2K14 file is never changed. Locked files (NBA2KHUB IFF Locker, RED MC) open as they are.
 
 Use
-  1. Run CFPortTool.exe, then click Open..., or drop a png####.iff on the window (or on CFPortTool.exe).
+  1. Run CFPortTool.exe, then click Add files..., or drop png####.iff files or a whole folder on the window
+     (or files on CFPortTool.exe).
   2. Pick SD or HD:
        SD  face 256, chest 512, normal 256, occlusion 128, hair 128
        HD  face 512, chest 512, normal 512, occlusion 256, hair 512
-  3. Port & Save...: choose where to save. The default name is <name>SD2K20.iff / <name>HD2K20.iff.
-     Rename it to the png number the game expects before copying it to the phone.
+  3. Choose the folder to save to, then Port all. Files are named <name>SD2K20.iff / <name>HD2K20.iff; dropped folders
+     keep their subfolders and existing files are never overwritten. Click a file in the list to see its log.
+     Rename them to the png number the game expects before copying them to the phone.
   4. Show in folder opens the saved file in Explorer.
 
 Options
@@ -39,6 +41,7 @@ Build
 Files
   app.py        local server (127.0.0.1 only) + Microsoft Edge app window, native dialogs
   index.html    the window
+  update.py     automatic updates from the GitHub releases
   port\         the port: engine.py, 2K20 Mobile .iff reader / writer (iff64.py), texture layout (mlayout.py),
                 mesh and skeleton records (mmesh.py)
   lib\          2K14 readers and preview renderer (copied from the Cyberface Converter / Compressor / Viewer)

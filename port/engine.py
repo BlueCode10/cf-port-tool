@@ -150,16 +150,16 @@ def k14_texture(f, name, log=None):
     t = [t for t in layout.textures(f) if t['name'] == name]
     if not t:
         raise ValueError('the 2K14 file has no %s texture' % name)
-    t = t[0]; w = t['w']; raw = layout.read_level(f, name, t['fmt'], w)
+    t = t[0]; w, h = t['w'], t['h']; raw = layout.read_level(f, name, t['fmt'], w, h)
     if t['fmt'] == 'ARGB':
         px = raw
     else:
         raw, n = fix_blocks(raw, t['fmt'] == 'DXT5')
         if n and log and t['fmt'] == 'DXT1':
             log('Texture %s: %d stray black dots in the 2K14 file filled with the color around them' % (name, n))
-        px = (t2d.decode_bc1 if t['fmt'] == 'DXT1' else t2d.decode_bc3)(raw, w, w)
-    a = np.frombuffer(px, np.uint8).reshape(w, w, 4)[:, :, [2, 1, 0, 3]]      # BGRA -> RGBA
-    return np.ascontiguousarray(a), w
+        px = (t2d.decode_bc1 if t['fmt'] == 'DXT1' else t2d.decode_bc3)(raw, w, h)
+    a = np.frombuffer(px, np.uint8).reshape(h, w, 4)[:, :, [2, 1, 0, 3]]      # BGRA -> RGBA
+    return np.ascontiguousarray(a), w if w == h else '%dx%d' % (w, h)
 
 
 # ------------------------------------------------------------------ base
@@ -174,6 +174,31 @@ def check_base(m):
 
 
 # ------------------------------------------------------------------ mesh
+def join_hair(k, log):
+    """The mobile head has two hair parts; 2K14 heads can have more (Anthony Davis USA: 3). The third and later ones are
+    joined to the second: same material and bones, and the same triangles in the same order. Others are left as they are."""
+    pr = k['prims']; extra = pr[NPRIM - 1:]
+    if len(pr) <= NPRIM or any(p[4] != 6 for p in extra):
+        return
+    c0 = bytes(k['f'].chunks[0]); node = k14head.mesh_node(c0); pt = node - 8 + (struct.unpack_from('<i', c0, node - 8)[0] & ~1)
+    pals = [face_bones.palette(c0, pt + 0x40 * i) for i in range(NPRIM - 1, len(pr))]
+    if any(p != pals[0] for p in pals):
+        raise ValueError('the 2K14 head has %d hair parts on different bones; 2K20 Mobile holds 2' % (len(pr) - 12))
+    strip = np.asarray(k['strip'], np.uint16); parts = [strip[p[0]:p[0] + p[1]] for p in extra]; typ = extra[0][5]
+    if any(p[5] != typ for p in extra):
+        raise ValueError('the 2K14 head mixes strip and list hair parts; 2K20 Mobile holds 2 hair parts')
+    out = parts[0]
+    for p in parts[1:]:                            # strips: repeated indices draw nothing; an even start keeps the winding
+        gap = [out[-1], p[0]] + [p[0]] * (len(out) & 1) if typ == k14head.STRIP else []
+        out = np.concatenate([out, np.array(gap, np.uint16), p])
+    lo = min(p[2] for p in extra); hi = max(p[2] + p[3] for p in extra)
+    n2 = len(out) - 2 if typ == k14head.STRIP else len(out) // 3
+    rest = max(p[0] + p[1] for p in pr[:NPRIM - 1])              # the parts before end here: the joined one follows
+    k['strip'] = np.concatenate([strip[:rest], out])
+    k['prims'] = pr[:NPRIM - 1] + [(rest, len(out), lo, hi - lo, 6, typ, n2)]
+    log('Hair: %d parts joined into 2 (2K20 Mobile holds 2)' % (len(pr) - 12))
+
+
 def port_mesh(k, m, log):
     V = k['V']
     if V > 65535:
@@ -242,8 +267,8 @@ def resize(a, w, how, cutout=False):
 def write_texture(m, lay, name, rgba):
     r = lay[name]; fmt = r['fmt']; w = r['w']; c1 = m.chunks[1]
     cur = np.ascontiguousarray(rgba); cutout = name == 'hair_color'
-    if cur.shape[0] != w:
-        cur = resize(cur, w, Image.LANCZOS if cur.shape[0] > w else Image.BICUBIC, cutout)
+    if cur.shape[:2] != (w, w):                  # wide / tall ones become square: UVs are fractions, so they still fit
+        cur = resize(cur, w, Image.LANCZOS if max(cur.shape[:2]) > w else Image.BICUBIC, cutout)
     tail_p, tail_n, _ = r['tail']; tail = bytearray(); d = w
     while d >= 1:
         data = encode_level(fmt, cur)
@@ -275,8 +300,9 @@ def repair_maps(name, a):
 
 def _skin(a, boxes, alpha=False):
     """median skin colour (linear light) of boxes given in 512ths of the texture"""
-    z = a.shape[0] / 512; px = np.concatenate([a[int(y0 * z):int(y1 * z), int(x0 * z):int(x1 * z)].reshape(-1, 4)
-                                               for x0, y0, x1, y1 in boxes])
+    z, zx = a.shape[0] / 512, a.shape[1] / 512
+    px = np.concatenate([a[int(y0 * z):int(y1 * z), int(x0 * zx):int(x1 * zx)].reshape(-1, 4)
+                         for x0, y0, x1, y1 in boxes])
     if alpha:
         px = px[px[:, 3] > 250]                                   # skin only: no hair, brows or beard
     if len(px) < 100:
@@ -308,7 +334,7 @@ def set_skin(m, lay, face, chest, log):
 def port(src, dst, quality='SD', mobile_alpha=True, log=print):
     log('Reading %s' % os.path.basename(src))
     k = read_k14(src, log)
-    lower_lids(k, log)
+    lower_lids(k, log); join_hair(k, log)
     m = Iff64(BASE); check_base(m)
     mesh = port_mesh(k, m, log)
     lay = mlayout.relayout(m, mesh, SIZES[quality], VIRT_SLACK)
@@ -319,7 +345,7 @@ def port(src, dst, quality='SD', mobile_alpha=True, log=print):
         if name == 'face_color' and mobile_alpha:
             a = a.copy(); a[:, :, 3] = ALPHA_LUT[a[:, :, 3]]; extra = ', mobile alpha curve'
         write_texture(m, lay, name, a)
-        log('Texture %s: %d -> %d %s%s' % (name, w, lay[name]['w'], FMT_NAME[lay[name]['fmt']], extra))
+        log('Texture %s: %s -> %d %s%s' % (name, w, lay[name]['w'], FMT_NAME[lay[name]['fmt']], extra))
     set_skin(m, lay, src_tex['face_color'], src_tex['chest_color'], log)
     out = m.rebuild()
     chk = Iff64(out); mlayout.layout(chk); mmesh.load(chk)          # sanity: the result reads back

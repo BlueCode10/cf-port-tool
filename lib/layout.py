@@ -33,7 +33,7 @@ def textures(f):
                 fmt = 'ARGB'
             else:
                 raise ValueError('unknown texture format %r in %s' % (fourcc, f.names.get(h, hex(h))))
-            if w != hh:
+            if w != hh and not is_free(f):         # how the packed layout stores these is not known
                 raise ValueError('non-square texture %s %dx%d' % (f.names.get(h, hex(h)), w, hh))
             out.append(dict(name=f.names.get(h, hex(h)), fmt=fmt, w=w, h=hh, o1=o1)); i += 20
         else:
@@ -42,10 +42,11 @@ def textures(f):
     return out
 
 
-def level_size(fmt, d):
+def level_size(fmt, d, h=None):
+    h = h or d
     if fmt == 'ARGB':
-        return d * d * 4
-    return max(1, d // 4) ** 2 * (8 if fmt == 'DXT1' else 16)
+        return d * h * 4
+    return max(1, d // 4) * max(1, h // 4) * (8 if fmt == 'DXT1' else 16)
 
 
 def tail_pads(f, texs):
@@ -75,9 +76,12 @@ def positions(f):
         # the next texture's offset, or the chunk end) rather than assuming a complete chain.
         for idx, t in enumerate(texs):
             boundary = texs[idx + 1]['o1'] if idx + 1 < len(texs) else len(f.chunks[1])
-            off = t['o1']; d = t['w']
-            while d >= 1 and off + level_size(t['fmt'], d) <= boundary:
-                pos[(t['name'], d)] = off; off += level_size(t['fmt'], d); d //= 2
+            off = t['o1']; d, h = t['w'], t['h']
+            while max(d, h) >= 1:                                   # keyed by width; h differs in wide / tall textures
+                n = level_size(t['fmt'], max(d, 1), max(h, 1))
+                if off + n > boundary:
+                    break
+                pos.setdefault((t['name'], max(d, 1)), off); off += n; d //= 2; h //= 2
         return pos
     off = texs[0]['o1']
     for t, pad in zip(texs, tail_pads(f, texs)):
@@ -112,9 +116,9 @@ def write_levels(f, name, fmt, levels):
         d //= 2
 
 
-def read_level(f, name, fmt, d):
+def read_level(f, name, fmt, d, h=None):
     o = positions(f)[(name, d)]
-    return bytes(f.chunks[1][o:o + level_size(fmt, d)])
+    return bytes(f.chunks[1][o:o + level_size(fmt, d, h)])
 
 
 # ---------------------------------------------------------------- resizing textures

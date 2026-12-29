@@ -56,6 +56,10 @@ Pillow's RGBA resize weights colors by alpha, so 1.0.0 and 1.1.0 turned hair, br
 ## Two hair parts and padded tails (1.1.2, png4140)
 primitive record 13 of the base is a second hair part; 2K14 heads with 14 parts fill it. Some 2K14 saves round each texture tail up to 16 bytes; the VRAM block table holds the rounded sizes (layout.tail_pads).
 
+## Wide textures and three hair parts (1.2.0, Anthony Davis USA)
+RED MC style files (no VRAM block table) may hold non-square textures (hair_color 2048x1024): a plain chain down to 1x1, each side halving. The port makes them square.
+Prims 12-14 of that head are hair with one material and one bone palette; 13 and 14 become one strip (engine.join_hair).
+
 ## Black dots from color blocks with c0 <= c1 (1.1.3, engine.fix_blocks)
 DXT5 color blocks always blend four colors, but texture2ddecoder applies DXT1's three-color rule (index 3 = black) to them.
 One 2K14 head has flat blocks (c0 == c1) with stray index 3 texels, in the DXT5 face and the DXT1 chest. DXT1 is only
