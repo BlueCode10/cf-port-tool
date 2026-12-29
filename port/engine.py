@@ -250,12 +250,13 @@ def encode_level(fmt, a):
     return etcpak.compress_etc2_rgba(data, w, w) if fmt == 16 else etcpak.compress_etc2_rgb(data, w, w)
 
 
-def resize(a, w, how, cutout=False):
+def resize(a, w, how, cutout=False, how_rgb=None):
     """Resize RGBA. Pillow weights the colours of an RGBA image by alpha, which blackens them where alpha is 0 and leaves
     coloured specks where it is low. Only hair_color's alpha is opacity (cutout): there the weighting keeps the hidden
-    background off the strands, so it is kept, in float and with a small floor. Elsewhere alpha is a mask or a normal."""
-    ch = lambda x: np.asarray(Image.fromarray(x.astype(np.float32), 'F').resize((w, w), how))
-    al = ch(a[:, :, 3])
+    background off the strands, so it is kept, in float and with a small floor. Elsewhere alpha is a mask or a normal.
+    how_rgb: another filter for the colours. LANCZOS weights go negative, which leaves bright dots beside the strands."""
+    ch = lambda x, h=how_rgb or how: np.asarray(Image.fromarray(x.astype(np.float32), 'F').resize((w, w), h))
+    al = ch(a[:, :, 3], how)
     if cutout:
         wt = a[:, :, 3].astype(np.float32) + 1.0; den = np.maximum(ch(wt), 0.5)
         rgb = [ch(a[:, :, i] * wt) / den for i in range(3)]
@@ -268,7 +269,9 @@ def write_texture(m, lay, name, rgba):
     r = lay[name]; fmt = r['fmt']; w = r['w']; c1 = m.chunks[1]
     cur = np.ascontiguousarray(rgba); cutout = name == 'hair_color'
     if cur.shape[:2] != (w, w):                  # wide / tall ones become square: UVs are fractions, so they still fit
-        cur = resize(cur, w, Image.LANCZOS if max(cur.shape[:2]) > w else Image.BICUBIC, cutout)
+        wide = cur.shape[0] != cur.shape[1]
+        cur = resize(cur, w, Image.LANCZOS if max(cur.shape[:2]) > w else Image.BICUBIC, cutout,
+                     Image.HAMMING if wide and cutout else None)
     tail_p, tail_n, _ = r['tail']; tail = bytearray(); d = w
     while d >= 1:
         data = encode_level(fmt, cur)

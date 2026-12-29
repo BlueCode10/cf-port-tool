@@ -221,9 +221,10 @@ def is_free(f):
     # Genuine block-table-free (RED MC / free_layout output): chunk1 record type 6 with NO VRAM block table after
     # it. Some "unlock" tools flip the type 5 -> 6 but leave the table in place (its inner type marker 5 sits at
     # r+28, where a genuine free record has 0); those files are still physically in stock packed order, so they are
-    # NOT free and must be read with the stock layout.
-    r = _c1_rec(f)
-    return struct.unpack_from('<I', f.d, r + 16)[0] == 6 and struct.unpack_from('<I', f.d, r + 28)[0] != 5
+    # NOT free and must be read with the stock layout. Some RED MC saves are the other way round: type 5 but no table
+    # (png1013 LeBron, hair_color 2048x1024), stored as plain chains. So only the table counts, not the type (checked
+    # on 279 heads by comparing each texture's first two levels in both layouts).
+    return struct.unpack_from('<I', f.d, _c1_rec(f) + 28)[0] != 5
 
 
 def free_layout(f, sizes):

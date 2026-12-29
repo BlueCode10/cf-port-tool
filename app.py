@@ -9,7 +9,7 @@ import os, re, sys, json, time, shutil, secrets, threading, subprocess, ctypes, 
 from ctypes import wintypes
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
-VERSION = '1.2.0'
+VERSION = '1.2.1'
 FROZEN = getattr(sys, 'frozen', False)
 BASE = sys._MEIPASS if FROZEN else os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(BASE, 'port')); sys.path.insert(1, os.path.join(BASE, 'lib'))
