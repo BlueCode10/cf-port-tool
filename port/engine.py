@@ -22,7 +22,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(1, os.path.join(os.path.dirname(HERE), 'lib'))
 import etcpak                       # noqa: E402
 import texture2ddecoder as t2d     # noqa: E402
-import k14head, layout, lockfmt     # noqa: E402  (2K14 readers from the Cyberface Converter / Compressor)
+import k14head, layout, lockfmt, face_bones     # noqa: E402  (2K14 readers from the Cyberface Converter / Compressor)
 from iff64 import Iff64             # noqa: E402
 import mlayout, mmesh               # noqa: E402
 
@@ -49,6 +49,10 @@ VIRT_SLACK = 0x62B00       # the ports start the textures' virtual offsets this 
 ALPHA_KNOTS = [(0, 0), (104, 0), (112, 4), (120, 14), (128, 28), (136, 38), (144, 70), (152, 98), (160, 122),
                (168, 143), (176, 164), (184, 174), (192, 190), (200, 200), (208, 207), (255, 255)]
 ALPHA_LUT = np.round(np.interp(np.arange(256), *zip(*ALPHA_KNOTS))).astype(np.uint8)
+
+# lid bones of every 2K14 head (id: world position); the converter's new eyelids move the upper two, see lower_lids
+UPPER_LIDS = {48: (-3.107, 68.393, 11.536), 50: (3.179, 68.476, 11.4)}
+LOWER_LIDS = {49: (-3.057, 67.903, 11.659), 51: (3.143, 68.069, 11.352)}
 
 # texture header: 4 floats colour multiplier (linear light), then their reciprocals. 2K14 heads: always 1.
 TEX_MUL = 0x40
@@ -92,7 +96,56 @@ def read_k14(path, log=print):
     return m
 
 
-def k14_texture(f, name):
+def lower_lids(m, log=print):
+    """Heads made with the Cyberface Converter's new eyelids (2026-12-20) store the upper lid skin raised, with the two
+    upper lid bones moved up and back to match: the game puts those bones at its own place, which brings the lids down.
+    The port keeps the mobile skeleton, so the lids would stay up (wide, staring eyes). Take the raise out again: each
+    vertex goes back by its lid-bone weight x the bone's move. Only heads with exactly that bone move are touched."""
+    c0 = bytes(m['f'].chunks[0])
+    try:
+        recs = face_bones.read(c0)
+        move = {b: recs[b]['world'] - np.array(w) for b, w in UPPER_LIDS.items()}
+        low = max(np.abs(recs[b]['world'] - np.array(w)).max() for b, w in LOWER_LIDS.items())
+    except (ValueError, IndexError):
+        return 0                                                   # no such skeleton: nothing to undo
+    # the converter's raise moves the upper lid bones only, and never sideways
+    if low > 0.002 or any(abs(d[0]) > 0.002 or np.linalg.norm(d) < 0.05 for d in move.values()):
+        return 0
+    node = k14head.mesh_node(c0); pt = node - 8 + (struct.unpack_from('<i', c0, node - 8)[0] & ~1)
+    s1 = np.frombuffer(m['s1_bytes'], np.uint8).reshape(-1, 28); D = np.zeros((m['V'], 3))
+    for i, p in enumerate(m['prims']):
+        mv, nv = p[2], p[3]; pal = face_bones.palette(c0, pt + 0x40 * i)
+        ids = np.array(pal + [0] * (256 - len(pal)))[s1[mv:mv + nv, 20:24]]
+        for b, d in move.items():
+            D[mv:mv + nv] += (s1[mv:mv + nv, 24:28] / 255.0 * (ids == b)).sum(1)[:, None] * d
+    hit = np.abs(D).max(1) > 0; pos = np.frombuffer(m['pos_bytes'], '<i2').reshape(-1, 4).copy()
+    pos[hit, :3] = np.round(pos[hit, :3] - D[hit] / 70.0 * 32767).clip(-32767, 32767)
+    m['pos_bytes'] = pos.astype('<i2').tobytes()
+    log('Eyelids: raised upper lids put back to their normal height (%d vertices)' % hit.sum())
+    return int(hit.sum())
+
+
+def fix_blocks(raw, dxt5):
+    """Colour blocks with endpoints c0 <= c1, rewritten so the decoder reads them right. Returns (bytes, texels saved from
+    turning black). DXT5 always blends four colours, but texture2ddecoder uses DXT1's rule (index 3 = black) there too.
+    In DXT1 the rule is right, except for encoders that never use the three-colour mode (no c0 < c1 block anywhere) yet
+    leave stray index 3 texels in flat blocks (c0 == c1): black dots on skin. Those become the block's own colour."""
+    b = np.frombuffer(raw, np.uint8).reshape(-1, 16 if dxt5 else 8).copy()
+    c = b[:, -8:-4].copy().view('<u2'); ix = b[:, -4:].copy().view('<u4')[:, 0]
+    low = c[:, 0] < c[:, 1]; flat = c[:, 0] == c[:, 1]
+    if not dxt5 and low.any():
+        return raw, 0
+    three = ix & (ix >> 1) & 0x55555555                              # one bit per texel with index 3
+    n = int(np.unpackbits(three[low | flat].view(np.uint8)).sum())
+    if not low.any() and not n:
+        return raw, 0
+    b[low, -8:-4] = c[low][:, ::-1].copy().view(np.uint8).reshape(-1, 4)   # swap the endpoints ...
+    b[low, -4:] = (ix[low] ^ np.uint32(0x55555555)).view(np.uint8).reshape(-1, 4)   # ... and indices 0-1, 2-3
+    b[flat, -4:] = 0
+    return b.tobytes(), n
+
+
+def k14_texture(f, name, log=None):
     """top level of a 2K14 texture as an RGBA uint8 array"""
     t = [t for t in layout.textures(f) if t['name'] == name]
     if not t:
@@ -101,6 +154,9 @@ def k14_texture(f, name):
     if t['fmt'] == 'ARGB':
         px = raw
     else:
+        raw, n = fix_blocks(raw, t['fmt'] == 'DXT5')
+        if n and log and t['fmt'] == 'DXT1':
+            log('Texture %s: %d stray black dots in the 2K14 file filled with the color around them' % (name, n))
         px = (t2d.decode_bc1 if t['fmt'] == 'DXT1' else t2d.decode_bc3)(raw, w, w)
     a = np.frombuffer(px, np.uint8).reshape(w, w, 4)[:, :, [2, 1, 0, 3]]      # BGRA -> RGBA
     return np.ascontiguousarray(a), w
@@ -252,12 +308,13 @@ def set_skin(m, lay, face, chest, log):
 def port(src, dst, quality='SD', mobile_alpha=True, log=print):
     log('Reading %s' % os.path.basename(src))
     k = read_k14(src, log)
+    lower_lids(k, log)
     m = Iff64(BASE); check_base(m)
     mesh = port_mesh(k, m, log)
     lay = mlayout.relayout(m, mesh, SIZES[quality], VIRT_SLACK)
     f = k['f']; src_tex = {}
     for name in ('face_color', 'chest_color', 'face_normal', 'face_occlusion', 'hair_color'):
-        a, w = k14_texture(f, name)
+        a, w = k14_texture(f, name, log)
         a, extra = repair_maps(name, a); src_tex[name] = a
         if name == 'face_color' and mobile_alpha:
             a = a.copy(); a[:, :, 3] = ALPHA_LUT[a[:, :, 3]]; extra = ', mobile alpha curve'

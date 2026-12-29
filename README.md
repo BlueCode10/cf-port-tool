@@ -9,7 +9,7 @@ Port an NBA 2K14 PC cyberface (`png####.iff`) to NBA 2K20 Mobile.
 
 ## Download
 
-1. Go to [**Releases**](https://github.com/BlueCode10/cf-port-tool/releases/latest) and download `CFPortTool-1.1.2.zip`.
+1. Go to [**Releases**](https://github.com/BlueCode10/cf-port-tool/releases/latest) and download `CFPortTool-1.1.4.zip`.
 2. Unzip it anywhere. Keep `CFPortTool.exe` next to the `_internal` folder.
 3. Run `CFPortTool.exe`. Python is not needed.
 
@@ -43,6 +43,8 @@ Python 3 with `numpy pillow etcpak texture2ddecoder pyinstaller`, then run `buil
 
 ## Changes
 
+- **1.1.4**: fixed wide, staring eyes on heads made with the Cyberface Converter's new eyelids. Port those files again.
+- **1.1.3**: fixed scattered black dots on the skin of some faces. Port those files again.
 - **1.1.2**: heads with two hair parts and files with padded textures can be ported.
 - **1.1.1**: fixed black patches and colored specks at the hairline, brows and beard. Port older files again.
 - **1.1.0**: ported faces are no longer dark and red. The base head's own skin color multiplier was left in every port;

@@ -55,3 +55,15 @@ Pillow's RGBA resize weights colors by alpha, so 1.0.0 and 1.1.0 turned hair, br
 
 ## Two hair parts and padded tails (1.1.2, png4140)
 primitive record 13 of the base is a second hair part; 2K14 heads with 14 parts fill it. Some 2K14 saves round each texture tail up to 16 bytes; the VRAM block table holds the rounded sizes (layout.tail_pads).
+
+## Black dots from color blocks with c0 <= c1 (1.1.3, engine.fix_blocks)
+DXT5 color blocks always blend four colors, but texture2ddecoder applies DXT1's three-color rule (index 3 = black) to them.
+One 2K14 head has flat blocks (c0 == c1) with stray index 3 texels, in the DXT5 face and the DXT1 chest. DXT1 is only
+repaired when no block has c0 < c1, so textures that really use the black mode are left alone. 1 of 88 heads had them.
+
+## Raised eyelids (1.1.4, engine.lower_lids)
+The Cyberface Converter's new eyelids (2026-12-20) store the upper lid skin raised and move bones 48 / 50 to match. The port
+keeps the mobile skeleton, so the lids stayed up and the eyes looked wide. The raise (lid weight x bone move) is taken out of
+the face, eye AO, lashes and lid corners. Detected by the upper lid bones being off their stock place with no sideways move
+while the lower two are stock. 280 of 315 2K14 heads checked have the stock place; other bone edits are left alone.
+Previews only so far, not checked in game. By an estimate of the 2K14 blink, the lids then stop short of closing fully.
